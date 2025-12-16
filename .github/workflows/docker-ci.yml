@@ -1,1 +1,45 @@
+name: Docker CI/CD Pipeline
 
+on:
+  push:
+    branches:
+      - main
+  jobs:
+    build-and-push:
+      runs-on: ubuntu:latest
+
+      env:
+       DOCKER_HUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+       DOCKER_HUB_TOKEN: ${{ secrets.DOCKER_TOKEN }}
+       IMAGE_NAME: mon-app-flask
+       REPOSITORY_NAME: ${{ secrets.DOCKER_USERNAME }}/flask-app
+       TAG: ${{ github.sha }}
+       
+      steps:
+
+        - name: Check Docker version 
+          run: docker -v
+
+        - name: Checkout code
+          uses: actions/checkout@v4
+
+        - name: Build Docker Image
+          run: docker build . --file dockerfile --tag ${{ env.IMAGE_NAME }}:latest
+
+        - name: Log in to Docker Hub
+          uses: docker/login-action0v3
+          with:
+           username: ${{ env.DOCKER_HUB_TOKEN }}
+           password: ${{ env.DOCKER_HUB_TOKEN }}
+
+        - name: Tag the image 
+          run: |
+           docker tag ${{ env.IMAGE_NAME }}:latest ${{ env.REPOSITORY_NAME }}:${{ env.TAG }}
+           docker tag ${{ env.IMAGE_NAME }}:latest ${{ env.REPOSITORY_NAME }}:latest
+
+        - name: Push the image to Docker Hub
+          run: |
+            docker push ${{ env.REPOSITORY_NAME }}:${{ env.TAG }}
+            docker push ${{ env.REPOSITORY_NAME }}:latest
+           
+      
